@@ -125,7 +125,8 @@ here means the code is in the wrong layer. Move it; don't disable the rule.
   with the paints. `utils/paint/colorScheme.ts` narrows the palette to colors near the chosen
   Bases (OKLab distance). The mode and reach live in `state/settingsState.ts`.
 - Palette files: `utils/palette/paletteFile.ts` turns the first sheet into colors (header
-  detection, `rgb()`/hex parsing, `rgba()` alpha marking washes) and writes exports.
+  detection, `rgb()`/hex parsing, `rgba()` alpha marking washes, metallic by its column, else
+  by a group mentioning "metal") and writes exports.
   `utils/palette/paletteRecipe.ts` reads and writes the Id and Layer/Shade/Highlight recipe
   columns; `utils/paint/recipePaint.ts` turns a recipe into a region's paints.
   `utils/spreadsheet/readSpreadsheet.ts` picks the reader by content, not extension: zip →
@@ -239,6 +240,7 @@ Newest first. Add an entry whenever you make a decision a future contributor wou
 | Date       | Decision                                                                         | Why                                                                                                         |
 | ---------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | 2026-12-28 | A small button opens the color popup; a click still paints selected regions      | Owner's call, issue #25. A popup on every click would add a step to each paint.                             |
+| 2026-12-28 | Metallic is a setting of a palette color, not its group                          | Supersedes 2026-10-28 "palette group mentions metal". Files and saves without it still go by group.         |
 | 2026-12-28 | Region paints have their own popup; palette edits leave them alone               | Owner's call. Regions store a copy of the paint, so each side can change alone.                             |
 | 2026-12-28 | Popup changes apply as they are made; there is no Save button                    | Like the color picker. A refused change keeps the popup open and says why.                                  |
 | 2026-12-28 | Randomize matches the chosen colors by default; `any` is the old behavior        | Issue #16. Smart never touches a Base the user chose; `any` still repaints everything.                      |
