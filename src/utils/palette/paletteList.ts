@@ -1,3 +1,5 @@
+import { TONE_STEPS } from '../paint/paintSteps';
+import type { ToneStep } from '../paint/paintSteps';
 import { MAX_PALETTE_COLORS, paletteColorKey } from './paletteColor';
 import type { PaletteColor } from './paletteColor';
 
@@ -25,6 +27,47 @@ export function appendPaletteColors(
     }
   }
   return added.length === 0 ? existing : [...existing, ...added];
+}
+
+/**
+ * Puts `next` in the place of `old`, and points the recipes that named `old`
+ * at it. Returns `null` when another color already has the name and value of
+ * `next`. Throws a RangeError when `old` is not in `colors`.
+ */
+export function replacePaletteColor(
+  colors: readonly PaletteColor[],
+  old: PaletteColor,
+  next: PaletteColor,
+): readonly PaletteColor[] | null {
+  const [oldKey, nextKey] = [paletteColorKey(old), paletteColorKey(next)];
+  if (!colors.some((color) => paletteColorKey(color) === oldKey)) {
+    throw new RangeError(`No color "${old.name}" ${old.color} in the palette`);
+  }
+  if (nextKey !== oldKey && colors.some((color) => paletteColorKey(color) === nextKey)) {
+    return null;
+  }
+  return colors.map((color) =>
+    paletteColorKey(color) === oldKey ? next : withRecipeKey(color, oldKey, nextKey),
+  );
+}
+
+/** `color` with every recipe entry naming `oldKey` naming `nextKey` instead. */
+function withRecipeKey(color: PaletteColor, oldKey: string, nextKey: string): PaletteColor {
+  const { recipe } = color;
+  if (
+    oldKey === nextKey ||
+    recipe === undefined ||
+    !TONE_STEPS.some((step) => recipe[step] === oldKey)
+  ) {
+    return color;
+  }
+  const renamed: Partial<Record<ToneStep, string>> = { ...recipe };
+  for (const step of TONE_STEPS) {
+    if (recipe[step] === oldKey) {
+      renamed[step] = nextKey;
+    }
+  }
+  return { ...color, recipe: renamed };
 }
 
 /**
