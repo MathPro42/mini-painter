@@ -12,6 +12,7 @@ import type { ParsedSvg, SvgRegion } from '../utils/svg/types';
 import { selectionName } from './selection';
 import { swatchProps } from './swatchProps';
 import { useSignalValue } from './useSignalValue';
+import { onlyPaint, useStepPaintPopup } from './useStepPaintPopup';
 
 interface PaintStepPickerProps {
   state: AppState;
@@ -35,7 +36,8 @@ export const RECIPE_TOGGLE_LABEL = "Fill Layer, Shade and Highlight from the pai
  * being painted, which paints every selected region. A step the regions
  * differ on reads "mixed". Choosing a step also decides what a palette pick
  * paints. Drawings without tone layers (plain SVGs) only show the color
- * picker, which then paints the Base.
+ * picker, which then paints the Base. Every paint has a button that opens
+ * its popup.
  */
 export function PaintStepPicker({ state, regions }: PaintStepPickerProps): JSX.Element {
   const svg = useSignalValue(state.svg);
@@ -48,9 +50,10 @@ export function PaintStepPicker({ state, regions }: PaintStepPickerProps): JSX.E
   // Rows show the paints the user applied; the color picker also shows an unpainted Base's fill.
   const applied = (candidate: PaintStep): SharedStepPaint =>
     sharedStepPaint(ids.map((id) => paints.get(id)?.[candidate]));
+  const { root, editButton, popup } = useStepPaintPopup(state, regions, applied);
 
   return (
-    <div class="paint-steps">
+    <div class="paint-steps" ref={root}>
       {showSteps && (
         <div class="paint-steps__list" role="group" aria-label={`Paint steps of ${name}`}>
           {PAINT_STEPS.map((candidate) => (
@@ -62,12 +65,17 @@ export function PaintStepPicker({ state, regions }: PaintStepPickerProps): JSX.E
               shared={applied(candidate)}
               isActive={candidate === step}
               isAvailable={isAvailable(svg, candidate)}
+              editButton={editButton(candidate)}
             />
           ))}
         </div>
       )}
       {showSteps && <RecipeToggle state={state} />}
-      <ColorField state={state} regions={regions} step={step} />
+      <div class="paint-steps__color">
+        <ColorField state={state} regions={regions} step={step} />
+        {!showSteps && editButton(step)}
+      </div>
+      {popup}
     </div>
   );
 }
@@ -108,13 +116,15 @@ interface StepRowProps {
   shared: SharedStepPaint;
   isActive: boolean;
   isAvailable: boolean;
+  /** Opens the popup of the step's paint; `null` without one paint to edit. */
+  editButton: JSX.Element | null;
 }
 
 function StepRow(props: StepRowProps): JSX.Element {
-  const { state, regionIds, step, shared, isActive, isAvailable } = props;
+  const { state, regionIds, step, shared, isActive, isAvailable, editButton } = props;
   const label = PAINT_STEP_LABELS[step];
   // A mixed step shows the hatched "none" swatch.
-  const stepPaint = shared.mixed ? undefined : shared.paint;
+  const stepPaint = onlyPaint(shared);
   return (
     <div class="paint-step">
       <button
@@ -130,6 +140,7 @@ function StepRow(props: StepRowProps): JSX.Element {
         <span {...swatchProps(stepPaint)} aria-hidden="true" />
         <span class="paint-step__paint">{stepText(shared, isAvailable)}</span>
       </button>
+      {editButton}
       {(shared.mixed || stepPaint !== undefined) && (
         <button
           type="button"
