@@ -12,12 +12,11 @@ export interface PopupColor {
   readonly name: string;
   /** 1 when opaque. */
   readonly opacity: number;
+  readonly metallic: boolean;
   /** Palette colors only; blank without a group. */
   readonly group?: string;
   /** Palette colors only. A blank entry is no paint. */
   readonly recipe?: PaletteRecipe;
-  /** Region paints only: a palette color is metallic by its group. */
-  readonly metallic?: boolean;
 }
 
 /** The last thing the popup has to say. */

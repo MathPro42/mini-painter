@@ -19,13 +19,12 @@ interface RegionPaintPopupProps {
 /** Edits one paint on the drawing. The palette color it came from stays as it is. */
 export function RegionPaintPopup(props: RegionPaintPopupProps): JSX.Element {
   const { state, title, regionIds, step, paint, onClose, container } = props;
-  const metallic = paint.metallic ?? false;
   // Leaves out `randomized`: an edited paint is the user's choice.
   const value = {
     color: paint.color,
     name: paint.name ?? '',
     opacity: paint.opacity ?? 1,
-    metallic,
+    metallic: paint.metallic ?? false,
   };
   return (
     <ColorPopup
@@ -40,19 +39,6 @@ export function RegionPaintPopup(props: RegionPaintPopupProps): JSX.Element {
       }}
       onClose={onClose}
       container={container}
-    >
-      {(commit) => (
-        <label class="color-popup__field">
-          <span>Metallic</span>
-          <input
-            type="checkbox"
-            checked={metallic}
-            onChange={(event) => {
-              commit({ metallic: event.currentTarget.checked });
-            }}
-          />
-        </label>
-      )}
-    </ColorPopup>
+    />
   );
 }

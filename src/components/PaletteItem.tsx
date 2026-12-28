@@ -73,7 +73,10 @@ export const PaletteItem = memo(function PaletteItem(props: PaletteItemProps): J
   );
 });
 
-/** A color's tooltip: its value (with alpha for washes), then the tones of its recipe. */
+/**
+ * A color's tooltip: its value (with alpha for washes), whether it is
+ * metallic, then the tones of its recipe.
+ */
 function colorTitle(color: PaletteColor, book: RecipeBook): string {
   const value = color.opacity === undefined ? color.color : rgbaText(color.color, color.opacity);
   const paint = color.recipe === undefined ? {} : book(color);
@@ -81,5 +84,5 @@ function colorTitle(color: PaletteColor, book: RecipeBook): string {
     const name = paint[tone]?.name;
     return name === undefined ? [] : [`${PAINT_STEP_LABELS[tone]}: ${name}`];
   });
-  return [value, ...tones].join('\n');
+  return [value, ...(color.metallic === true ? ['Metallic'] : []), ...tones].join('\n');
 }

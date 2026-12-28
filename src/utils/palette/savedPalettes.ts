@@ -1,5 +1,5 @@
 import { isRecord } from '../isRecord';
-import { normalizePaletteColor } from './paletteColor';
+import { isMetallicGroup, normalizePaletteColor } from './paletteColor';
 import type { PaletteColor } from './paletteColor';
 import { appendPaletteColors } from './paletteList';
 import { normalizePaletteName } from './paletteNames';
@@ -24,7 +24,11 @@ export function encodeSavedPalettes(saved: SavedPalettes): string {
   return JSON.stringify({
     version: SAVED_PALETTES_VERSION,
     activeIndex: saved.activeIndex,
-    palettes: saved.palettes.map(({ name, colors }) => ({ name, colors })),
+    palettes: saved.palettes.map(({ name, colors }) => ({
+      name,
+      // Always stated: a missing one is an older save, read by its group.
+      colors: colors.map((color) => ({ ...color, metallic: color.metallic ?? false })),
+    })),
   });
 }
 
@@ -70,10 +74,12 @@ function readPalette(entry: Readonly<Record<string, unknown>>): SavedPalette {
 }
 
 function readColor(color: Readonly<Record<string, unknown>>): PaletteColor | null {
+  const group = asString(color['group']);
   return normalizePaletteColor({
     name: asString(color['name']),
     color: asString(color['color']),
-    group: asString(color['group']),
+    group,
+    metallic: color['metallic'] ?? isMetallicGroup(group),
     opacity: color['opacity'],
     recipe: color['recipe'],
   });

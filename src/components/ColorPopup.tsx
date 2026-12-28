@@ -150,6 +150,16 @@ function SharedFields({ shown, preview, commit }: SharedFieldsProps): JSX.Elemen
           <span aria-hidden="true">{percent}%</span>
         </span>
       </label>
+      <label class="color-popup__field">
+        <span>Metallic</span>
+        <input
+          type="checkbox"
+          checked={shown.metallic}
+          onChange={(event) => {
+            commit({ metallic: event.currentTarget.checked });
+          }}
+        />
+      </label>
     </>
   );
 }

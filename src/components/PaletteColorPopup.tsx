@@ -44,6 +44,7 @@ export function PaletteColorPopup(props: PaletteColorPopupProps): JSX.Element {
         color: color.color,
         name: color.name,
         opacity: color.opacity ?? 1,
+        metallic: color.metallic ?? false,
         group: color.group ?? '',
         recipe: color.recipe ?? {},
       }}
@@ -90,7 +91,6 @@ function GroupField({ color, palette, commit }: FieldProps): JSX.Element {
           <option key={group} value={group} />
         ))}
       </datalist>
-      <p class="color-popup__message">A group with “metal” in its name makes the paint metallic.</p>
     </>
   );
 }

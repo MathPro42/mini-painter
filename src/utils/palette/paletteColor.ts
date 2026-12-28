@@ -14,8 +14,10 @@ export interface PaletteColor {
   readonly name: string;
   /** Lowercase `#rrggbb`. */
   readonly color: string;
-  /** Optional heading the color is listed under, such as "metallic". */
+  /** Optional heading the color is listed under, such as "base". */
   readonly group?: string;
+  /** Metallic paints get a sheen in the render. Missing means they don't. */
+  readonly metallic?: boolean;
   /** See-through paints (washes), strictly between 0 and 1. Missing means opaque. */
   readonly opacity?: number;
   /** Paints that go on top of this one, when it is used as a Base. */
@@ -27,6 +29,7 @@ export interface PaletteColorInput {
   readonly name: string;
   readonly color: string;
   readonly group?: string | undefined;
+  readonly metallic?: unknown;
   readonly opacity?: unknown;
   readonly recipe?: unknown;
 }
@@ -68,6 +71,7 @@ export function normalizePaletteColor(input: PaletteColorInput): PaletteColor | 
     name,
     color,
     ...(group === '' ? {} : { group }),
+    ...(input.metallic === true ? { metallic: true } : {}),
     ...(opacity === null ? {} : { opacity }),
     ...(recipe === null ? {} : { recipe }),
   };
@@ -80,6 +84,14 @@ export function parsePaletteColor(input: PaletteColorInput): PaletteColor {
     throw new RangeError(`Not a palette color: "${input.name}" ${input.color}`);
   }
   return normalized;
+}
+
+/**
+ * Whether a group names metallic paints ("Metallic", "metals"…). It stands in
+ * for the metallic setting where files and older saves don't state one.
+ */
+export function isMetallicGroup(group: string | undefined): boolean {
+  return /metal/i.test(group ?? '');
 }
 
 /**

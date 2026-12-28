@@ -64,7 +64,7 @@ export function stepPaintFromPalette(color: PaletteColor): StepPaint {
   return {
     color: color.color,
     name: color.name,
-    ...(isMetallicPaint(color) ? { metallic: true } : {}),
+    ...(color.metallic === true ? { metallic: true } : {}),
     ...(color.opacity === undefined ? {} : { opacity: color.opacity }),
   };
 }
@@ -72,11 +72,6 @@ export function stepPaintFromPalette(color: PaletteColor): StepPaint {
 /** Whether a paint is a wash: see-through, so it tints what is under it. */
 export function isWash(paint: StepPaint): boolean {
   return paint.opacity !== undefined;
-}
-
-/** Whether a palette color is a metallic paint, judged by its group ("Metallic", "metals"…). */
-export function isMetallicPaint(color: PaletteColor): boolean {
-  return /metal/i.test(color.group ?? '');
 }
 
 /**
