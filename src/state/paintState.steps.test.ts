@@ -121,6 +121,8 @@ describe('setRegionsPaint', () => {
 });
 
 describe('randomizeRegions', () => {
+  const ANY = { mode: 'any', reach: 50 } as const;
+  const SMART = { mode: 'smart', reach: 50 } as const;
   const PALETTE = [
     { name: 'brick red', color: '#c8553d' },
     { name: 'sea green', color: '#2e8b57' },
@@ -133,15 +135,15 @@ describe('randomizeRegions', () => {
   it('adds the recipe tones of each Base while recipes are on, the default', () => {
     const state = withDrawing();
     expect(state.useRecipes.value).toBe(true);
-    state.randomizeRegions(WITH_RECIPE, () => 0);
+    state.randomizeRegions(WITH_RECIPE, ANY, () => 0);
     expect(state.regionPaints.value.get('region-0')).toEqual({
-      base: { color: '#c8553d', name: 'brick red' },
-      shade: { color: '#5c4033', name: 'umber wash', opacity: 0.6 },
+      base: { color: '#c8553d', name: 'brick red', randomized: true },
+      shade: { color: '#5c4033', name: 'umber wash', opacity: 0.6, randomized: true },
     });
     state.setUseRecipes(false);
-    state.randomizeRegions(WITH_RECIPE, () => 0);
+    state.randomizeRegions(WITH_RECIPE, ANY, () => 0);
     expect(state.regionPaints.value.get('region-0')).toEqual({
-      base: { color: '#c8553d', name: 'brick red' },
+      base: { color: '#c8553d', name: 'brick red', randomized: true },
     });
   });
 
@@ -149,29 +151,69 @@ describe('randomizeRegions', () => {
     const state = withDrawing();
     state.setRegionsStep(['region-0'], 'shade', { color: '#5c4033' });
     const picks = [0.9, 0.1];
-    state.randomizeRegions(PALETTE, () => picks.shift() ?? 0);
+    state.randomizeRegions(PALETTE, ANY, () => picks.shift() ?? 0);
     expect(state.regionPaints.value.get('region-0')).toEqual({
-      base: { color: '#2e8b57', name: 'sea green' },
+      base: { color: '#2e8b57', name: 'sea green', randomized: true },
     });
     expect(state.regionPaints.value.get('region-1')).toEqual({
-      base: { color: '#c8553d', name: 'brick red' },
+      base: { color: '#c8553d', name: 'brick red', randomized: true },
     });
     state.undo();
     expect(state.regionPaints.value.get('region-0')).toEqual({ shade: { color: '#5c4033' } });
   });
 
+  it('smart: rerolls its own paints and keeps chosen ones', () => {
+    const state = withDrawing();
+    state.setRegionsStep(['region-0'], 'base', { color: '#2e8b57', name: 'sea green' });
+    state.randomizeRegions(PALETTE, { mode: 'smart', reach: 100 }, () => 0);
+    expect(state.regionPaints.value.get('region-1')?.base?.name).toBe('brick red');
+    state.randomizeRegions(PALETTE, SMART, () => 0.9);
+    expect(state.regionPaints.value.get('region-0')?.base).toEqual({
+      color: '#2e8b57',
+      name: 'sea green',
+    });
+    expect(state.regionPaints.value.get('region-1')?.base?.name).toBe('sea green');
+  });
+
+  it('smart: keeps a random paint the user picks again, as an undo step', () => {
+    const state = withDrawing();
+    state.randomizeRegions(PALETTE, SMART, () => 0);
+    state.setRegionsStep(['region-0'], 'base', { color: '#c8553d', name: 'brick red' });
+    state.randomizeRegions(PALETTE, { mode: 'smart', reach: 100 }, () => 0.9);
+    expect(state.regionPaints.value.get('region-0')?.base?.name).toBe('brick red');
+    expect(state.regionPaints.value.get('region-1')?.base?.name).toBe('sea green');
+    state.undo();
+    state.undo();
+    expect(state.regionPaints.value.get('region-0')?.base?.randomized).toBe(true);
+  });
+
+  it('smart: remembers which paints were random in opened work', () => {
+    const state = withDrawing();
+    const base = { color: '#c8553d', name: 'brick red' };
+    state.loadWork({
+      svgSource: DRAWING,
+      paints: new Map([
+        ['region-0', { base }],
+        ['region-1', { base: { ...base, randomized: true } }],
+      ]),
+    });
+    state.randomizeRegions(PALETTE, { mode: 'smart', reach: 100 }, () => 0.9);
+    expect(state.regionPaints.value.get('region-0')?.base?.name).toBe('brick red');
+    expect(state.regionPaints.value.get('region-1')?.base?.name).toBe('sea green');
+  });
+
   it('does nothing without a drawing or colors', () => {
     const state = createPaintState();
-    state.randomizeRegions(PALETTE);
+    state.randomizeRegions(PALETTE, ANY);
     expect(state.canUndo.value).toBe(false);
     state.loadSvg(DRAWING);
-    state.randomizeRegions([]);
+    state.randomizeRegions([], ANY);
     expect(state.canUndo.value).toBe(false);
   });
 
   it('uses Math.random by default', () => {
     const state = withDrawing();
-    state.randomizeRegions(PALETTE);
+    state.randomizeRegions(PALETTE, ANY);
     expect(state.regionPaints.value.size).toBe(2);
   });
 });

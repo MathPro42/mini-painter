@@ -63,4 +63,43 @@ describe('createSettingsState', () => {
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });
+
+  it('saves the randomizer settings next to the update mode', () => {
+    const storage = memoryStorage();
+    const settings = createSettingsState(storage);
+    expect(settings.randomizer.value).toEqual({ mode: 'smart', reach: 50 });
+    settings.setRandomizerMode('any');
+    settings.setRandomizerReach(80);
+    settings.setUpdateMode('manual');
+    const restored = createSettingsState(storage);
+    expect(restored.randomizer.value).toEqual({ mode: 'any', reach: 80 });
+    expect(restored.updateMode.value).toBe('manual');
+  });
+
+  it('keeps a setting another tab changed meanwhile', () => {
+    const storage = memoryStorage();
+    const [one, other] = [createSettingsState(storage), createSettingsState(storage)];
+    one.setUpdateMode('manual');
+    other.setRandomizerReach(60);
+    const restored = createSettingsState(storage);
+    expect(restored.updateMode.value).toBe('manual');
+    expect(restored.randomizer.value.reach).toBe(60);
+  });
+
+  it('rejects invalid randomizer settings and keeps the current ones', () => {
+    const settings = createSettingsState();
+    expect(() => {
+      settings.setRandomizerMode('clever');
+    }).toThrow(RangeError);
+    expect(() => {
+      settings.setRandomizerReach(101);
+    }).toThrow(RangeError);
+    expect(settings.randomizer.value).toEqual({ mode: 'smart', reach: 50 });
+  });
+
+  it('replaces each invalid saved randomizer setting with its default', () => {
+    const text = JSON.stringify({ randomizer: { mode: 'any', reach: 'far' } });
+    const storage = memoryStorage({ [SETTINGS_STORAGE_KEY]: text });
+    expect(createSettingsState(storage).randomizer.value).toEqual({ mode: 'any', reach: 50 });
+  });
 });
