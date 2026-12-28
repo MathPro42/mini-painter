@@ -249,3 +249,43 @@ describe('saving between visits', () => {
     expect(state.palettesSaved.value).toBe(false);
   });
 });
+
+describe('updatePaletteColor', () => {
+  const INK = { name: 'ink', color: '#111111' };
+  const BRICK = { name: 'brick red', color: '#c8553d', recipe: { shade: 'ink #111111' } };
+
+  it('changes a color in place, keeps recipes pointing at it, and saves', () => {
+    const setItem = vi.fn();
+    const state = createPaletteState({ getItem: () => null, setItem });
+    state.addPalette('a', [INK, BRICK]);
+    setItem.mockClear();
+
+    const next = { name: ' dark  ink ', color: '#222', group: 'wash', opacity: 0.5 };
+    const stored = { name: 'dark ink', color: '#222222', group: 'wash', opacity: 0.5 };
+    expect(state.updatePaletteColor(INK, next)).toEqual(stored);
+    expect(state.activePalette.value?.colors).toEqual([
+      stored,
+      { ...BRICK, recipe: { shade: 'dark ink #222222' } },
+    ]);
+    expect(setItem).toHaveBeenCalledOnce();
+  });
+
+  it('refuses to make two colors the same', () => {
+    const state = createPaletteState();
+    state.addPalette('a', [INK, BRICK]);
+    const before = state.palettes.value;
+    expect(state.updatePaletteColor(INK, { name: 'Brick Red', color: '#c8553d' })).toBeNull();
+    expect(state.palettes.value).toBe(before);
+  });
+
+  it('throws for invalid settings and unknown colors', () => {
+    const state = createPaletteState();
+    expect(() => state.updatePaletteColor(INK, INK)).toThrow(RangeError);
+    state.addPalette('a', [INK]);
+    expect(() => state.updatePaletteColor(INK, { name: ' ', color: '#111111' })).toThrow(
+      RangeError,
+    );
+    expect(() => state.updatePaletteColor(BRICK, INK)).toThrow(RangeError);
+    expect(state.activePalette.value?.colors).toEqual([INK]);
+  });
+});

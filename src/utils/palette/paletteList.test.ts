@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PALETTE_COLORS } from './paletteColor';
 import type { PaletteColor } from './paletteColor';
-import { appendPaletteColors, filterPalette, groupPalette } from './paletteList';
+import {
+  appendPaletteColors,
+  filterPalette,
+  groupPalette,
+  replacePaletteColor,
+} from './paletteList';
 
 const BRICK: PaletteColor = { name: 'brick red', color: '#c8553d', group: 'base' };
 const MEADOW: PaletteColor = { name: 'grüne Wiese', color: '#6a994e' };
@@ -57,5 +62,36 @@ describe('groupPalette', () => {
 
   it('returns no groups for no colors', () => {
     expect(groupPalette([])).toEqual([]);
+  });
+});
+
+describe('replacePaletteColor', () => {
+  const GLAZED: PaletteColor = {
+    ...MEADOW,
+    recipe: { layer: 'clay #c8553d', shade: 'brick red #c8553d' },
+  };
+
+  it('keeps the place, and only the recipes that named the color follow', () => {
+    const next = { name: 'brick', color: '#b04a35' };
+    expect(replacePaletteColor([CLAY, BRICK, GLAZED], BRICK, next)).toEqual([
+      CLAY,
+      next,
+      { ...MEADOW, recipe: { layer: 'clay #c8553d', shade: 'brick #b04a35' } },
+    ]);
+  });
+
+  it('allows new settings, or new letter case, under the same name and color', () => {
+    const next = { ...BRICK, name: 'Brick Red', group: 'metal' };
+    expect(replacePaletteColor([BRICK, GLAZED], BRICK, next)).toEqual([next, GLAZED]);
+  });
+
+  it('returns null when another color is the same', () => {
+    expect(
+      replacePaletteColor([BRICK, CLAY], BRICK, { name: 'CLAY', color: '#c8553d' }),
+    ).toBeNull();
+  });
+
+  it('throws for a color that is not there', () => {
+    expect(() => replacePaletteColor([CLAY], BRICK, BRICK)).toThrow(RangeError);
   });
 });
