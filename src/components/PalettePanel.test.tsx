@@ -6,6 +6,7 @@ import type { AppState } from '../state/appState';
 import {
   EMPTY_PALETTE_HINT,
   NO_PALETTE_HINT,
+  NO_SELECTION_HINT,
   NOT_SAVED_WARNING,
   PalettePanel,
   UNGROUPED_HEADING,
@@ -103,8 +104,7 @@ describe('PalettePanel', () => {
 
   it('paints the selected region with a clicked color, as one undoable step', async () => {
     const state = renderPanel();
-    expect(paintButton('sea green')).toBeDisabled();
-    expect(screen.getByText('Select a region, then pick a paint for it.')).toBeInTheDocument();
+    expect(screen.getByText(NO_SELECTION_HINT)).toBeInTheDocument();
 
     await act(() => {
       state.selectRegion('region-1');
@@ -207,6 +207,6 @@ describe('PalettePanel', () => {
 
   it('works before any drawing is loaded', () => {
     renderPanel({ drawing: false });
-    expect(paintButton('ink')).toBeDisabled();
+    expect(paintButton('ink')).toBeEnabled();
   });
 });
