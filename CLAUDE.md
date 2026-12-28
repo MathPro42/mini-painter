@@ -114,6 +114,10 @@ here means the code is in the wrong layer. Move it; don't disable the rule.
   it paints; `previewRegionsStep` shows a paint without a step (the color picker previews on
   `input` and commits on `change`). `loadSvg` clears the history and the selection and goes
   back to the Base step.
+- Randomize: `utils/paint/randomPaint.ts` marks its paints `randomized`, so `smart` mode can
+  replace them later and leave alone every region whose Base the user chose. The mark is saved
+  with the paints. `utils/paint/colorScheme.ts` narrows the palette to colors near the chosen
+  Bases (OKLab distance). The mode and reach live in `state/settingsState.ts`.
 - Palette files: `utils/palette/paletteFile.ts` turns the first sheet into colors (header
   detection, `rgb()`/hex parsing, `rgba()` alpha marking washes) and writes exports.
   `utils/palette/paletteRecipe.ts` reads and writes the Id and Layer/Shade/Highlight recipe
@@ -228,6 +232,9 @@ Newest first. Add an entry whenever you make a decision a future contributor wou
 
 | Date       | Decision                                                                         | Why                                                                                                         |
 | ---------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 2026-12-28 | Randomize matches the chosen colors by default; `any` is the old behavior        | Issue #16. Smart never touches a Base the user chose; `any` still repaints everything.                      |
+| 2026-12-28 | Random paints carry a saved `randomized` mark; the formats keep their version    | Smart must tell its picks from the user's after a reload. Older versions ignore the field.                  |
+| 2026-12-28 | Smart picks stay within 0.25 × reach ÷ √(distinct chosen Bases) in OKLab         | More chosen colors, closer picks. Lightness counts half: another shade fits better than another hue.        |
 | 2026-11-09 | A tab with a drawing open never reloads for another tab's update                 | An empty tab's countdown reloaded every open drawing. Nothing loads lazily, so an old page runs on.         |
 | 2026-11-05 | Offline use: the user picks an installed PWA or a zip; both are built and served | Owner's call. The PWA updates itself; the zip needs no install and runs from a folder.                      |
 | 2026-11-05 | Auto updates never reload under an open drawing: they wait for it to be closed   | Owner's call. A reload mid-work lost the selection, view and a color drag. Nothing open → 5 s countdown.    |
