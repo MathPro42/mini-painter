@@ -2,7 +2,8 @@ import { batch, signal } from '@preact/signals-core';
 import type { ReadonlySignal } from '@preact/signals-core';
 import { createHistory } from '../utils/history';
 import type { History } from '../utils/history';
-import { randomRegionPaints } from '../utils/paint/recipePaint';
+import { randomizePaints } from '../utils/paint/randomPaint';
+import type { RandomizerSettings } from '../utils/paint/randomizerSettings';
 import { PAINT_STEPS, parseStepPaint, withStep } from '../utils/paint/regionPaint';
 import type { PaintStep, RegionPaint, StepPaint } from '../utils/paint/regionPaint';
 import type { PaletteColor } from '../utils/palette/paletteColor';
@@ -75,12 +76,16 @@ export interface PaintState extends RegionSelection {
    */
   previewRegionsStep: (ids: readonly string[], step: PaintStep, paint: StepPaint) => void;
   /**
-   * Gives every region a random Base from `colors`, plus that paint's recipe
-   * tones when useRecipes is on, and clears its other steps, as one undo
-   * step. Does nothing without a drawing or colors. `random` defaults to
-   * Math.random.
+   * Gives regions a random Base from `colors`, plus that paint's recipe
+   * tones when useRecipes is on, as one undo step. `settings` say whether
+   * paints the user chose stay (see randomizePaints). Does nothing without a
+   * drawing or colors. `random` defaults to Math.random.
    */
-  randomizeRegions: (colors: readonly PaletteColor[], random?: () => number) => void;
+  randomizeRegions: (
+    colors: readonly PaletteColor[],
+    settings: RandomizerSettings,
+    random?: () => number,
+  ) => void;
   readonly canUndo: ReadonlySignal<boolean>;
   readonly canRedo: ReadonlySignal<boolean>;
   /** Reverts the last painting step. Does nothing when there is none. */
@@ -130,12 +135,11 @@ export function createPaintState(): PaintState {
     setUseRecipes: (on) => {
       useRecipes.value = on;
     },
-    randomizeRegions: (colors, random = Math.random) => {
+    randomizeRegions: (colors, settings, random = Math.random) => {
       const ids = svg.peek()?.regions.map((region) => region.id) ?? [];
-      const picks = randomRegionPaints(ids, colors, random, useRecipes.peek());
-      if (picks.size > 0) {
-        paints.commit(picks);
-      }
+      const withRecipes = useRecipes.peek();
+      const options = { ...settings, withRecipes, random };
+      paints.commit(randomizePaints(paints.regionPaints.peek(), ids, colors, options));
     },
     canUndo: paints.canUndo,
     canRedo: paints.canRedo,

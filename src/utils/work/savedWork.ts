@@ -107,13 +107,14 @@ function readStepPaint(value: unknown): StepPaint {
   if (!isRecord(value)) {
     throw new RangeError('The saved work is damaged');
   }
-  const { color, name, metallic, opacity } = value;
-  if (
-    typeof color !== 'string' ||
-    !optional(name, 'string') ||
-    !optional(metallic, 'boolean') ||
-    !optional(opacity, 'number')
-  ) {
+  const { color, name, metallic, opacity, randomized } = value;
+  const optionalFields = [
+    optional(name, 'string'),
+    optional(metallic, 'boolean'),
+    optional(opacity, 'number'),
+    optional(randomized, 'boolean'),
+  ];
+  if (typeof color !== 'string' || optionalFields.includes(false)) {
     throw new RangeError('The saved work is damaged');
   }
   return {
@@ -121,6 +122,7 @@ function readStepPaint(value: unknown): StepPaint {
     ...(typeof name === 'string' ? { name } : {}),
     ...(metallic === true ? { metallic } : {}),
     ...(typeof opacity === 'number' ? { opacity } : {}),
+    ...(randomized === true ? { randomized } : {}),
   };
 }
 

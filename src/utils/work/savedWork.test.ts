@@ -21,7 +21,7 @@ const WORK: SavedWork = {
       {
         base: { color: '#c8553d', name: 'Brick red' },
         shade: { color: '#202020', opacity: 0.6 },
-        highlight: { color: '#c0c0c0', metallic: true },
+        highlight: { color: '#c0c0c0', metallic: true, randomized: true },
       },
     ],
   ]),
@@ -54,6 +54,10 @@ describe('encodeSavedWork and parseSavedWork', () => {
     ['a region paint that is not an object', json({ paints: { a: 'red' } })],
     ['a step paint that is not an object', json({ paints: { a: { base: 'red' } } })],
     ['a color that is not text', json({ paints: { a: { base: { color: 1 } } } })],
+    [
+      'a random mark that is not a boolean',
+      json({ paints: { a: { base: { color: '#000', randomized: 1 } } } }),
+    ],
     ['a name that is not text', json({ paints: { a: { base: { color: '#000', name: 1 } } } })],
   ])('refuses %s', (_, text) => {
     expect(() => parseSavedWork(text)).toThrow(new RangeError('The saved work is damaged'));
