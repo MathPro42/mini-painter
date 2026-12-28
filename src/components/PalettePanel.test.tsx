@@ -120,7 +120,7 @@ describe('PalettePanel', () => {
 
   it('paints the active step, and flags metallic paints', async () => {
     const state = createAppState();
-    state.addPalette('metals', [{ name: 'steel', color: '#8a8a8a', group: 'Metallic' }]);
+    state.addPalette('metals', [{ name: 'steel', color: '#8a8a8a', metallic: true }]);
     state.loadSvg(DRAWING);
     render(<PalettePanel state={state} />);
     await act(() => {
@@ -133,6 +133,7 @@ describe('PalettePanel', () => {
       highlight: { color: '#8a8a8a', name: 'steel', metallic: true },
     });
     expect(paintButton('steel')).toHaveAttribute('aria-current', 'true');
+    expect(paintButton('steel')).toHaveAttribute('title', '#8a8a8a\nMetallic');
   });
 
   it('marks a paint as current only when its name matches too', async () => {

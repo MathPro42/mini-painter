@@ -24,6 +24,17 @@ describe('normalizePaletteColor', () => {
     });
   });
 
+  it('keeps the metallic setting only when it is on, and never takes it from the group', () => {
+    const steel = { name: 'steel', color: '#8a8a8a', group: 'metals' };
+    expect(normalizePaletteColor({ ...steel, metallic: true })).toEqual({
+      ...steel,
+      metallic: true,
+    });
+    for (const metallic of [false, undefined, 'yes']) {
+      expect(normalizePaletteColor({ ...steel, metallic })).toEqual(steel);
+    }
+  });
+
   it('replaces control characters, which would break an exported file', () => {
     expect(normalizePaletteColor({ name: 'a\u0000b\u007fc', color: '#000' })?.name).toBe('a b c');
   });

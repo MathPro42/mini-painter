@@ -215,6 +215,46 @@ describe('paletteToRows', () => {
   });
 });
 
+describe('the Metallic column', () => {
+  it('decides on import; without a clear answer the group does', () => {
+    const rows = [
+      ['Name', 'Value', 'Type', 'Metallic'],
+      ['steel', '#8a8a8a', 'metals', ''],
+      ['pewter', '#96a8a1', 'metals', 'n'],
+      ['brass', '#b5a642', 'base', ' YES '],
+      ['ink', '#111111', 'base', 'maybe'],
+    ];
+    expect(paletteFromRows(rows).colors.map((color) => color.metallic ?? false)).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    const withoutColumn = rows.map((row) => row.slice(0, 3));
+    expect(paletteFromRows(withoutColumn).colors.map((color) => color.metallic ?? false)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('is exported when it matters, and reads back the same', () => {
+    const colors: PaletteColor[] = [
+      { name: 'brass', color: '#b5a642', metallic: true },
+      { name: 'pewter', color: '#96a8a1', group: 'metals' },
+    ];
+    expect(paletteToRows(colors)).toEqual([
+      ['Name', 'Value', 'Type', 'Metallic'],
+      ['brass', '#b5a642', '', 'yes'],
+      ['pewter', '#96a8a1', 'metals', 'no'],
+    ]);
+    for (const list of [colors, colors.slice(0, 1), colors.slice(1)]) {
+      expect(paletteFromRows(paletteToRows(list)).colors).toEqual(list);
+    }
+  });
+});
+
 describe('paletteFileName', () => {
   it('names the export after the palette, replacing characters file systems reject', () => {
     expect(paletteFileName('base coats')).toBe('base coats.xlsx');

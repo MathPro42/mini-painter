@@ -79,6 +79,7 @@ describe('PaletteColorPopup', () => {
     change('Color', '#8b3a1e');
     change('Group', 'metals');
     change('Opacity', '60');
+    fireEvent.click(field('Metallic'));
     change('Highlight', 'coral #e07a5f');
 
     expect(popup()).toHaveAccessibleName('rust');
@@ -86,12 +87,15 @@ describe('PaletteColorPopup', () => {
       name: 'rust',
       color: '#8b3a1e',
       group: 'metals',
+      metallic: true,
       opacity: 0.6,
       recipe: { highlight: 'coral #e07a5f' },
     });
     expect(colorAt(state, 1)?.recipe).toEqual({ shade: 'rust #8b3a1e' });
     expect(state.regionPaints.value.get('region-0')?.base).toEqual(paint);
 
+    fireEvent.click(field('Metallic'));
+    expect(colorAt(state, 0)).not.toHaveProperty('metallic');
     change('Group', '');
     change('Opacity', '100');
     change('Highlight', '');

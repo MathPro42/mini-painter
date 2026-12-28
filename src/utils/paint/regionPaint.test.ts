@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PaletteColor } from '../palette/paletteColor';
 import {
-  isMetallicPaint,
   isWash,
   PAINT_STEPS,
   parseStepPaint,
@@ -64,24 +63,21 @@ describe('isWash', () => {
   });
 });
 
-describe('stepPaintFromPalette and isMetallicPaint', () => {
-  it('carry the name, and flag paints grouped as metallic', () => {
-    const steel: PaletteColor = { name: 'steel', color: '#8a8a8a', group: 'Metallic' };
-    expect(isMetallicPaint(steel)).toBe(true);
-    expect(isMetallicPaint({ name: 'ink', color: '#111111', group: 'base' })).toBe(false);
-    expect(isMetallicPaint({ name: 'ink', color: '#111111' })).toBe(false);
+describe('stepPaintFromPalette', () => {
+  it('carries the name and the metallic flag, whatever the group', () => {
+    const steel: PaletteColor = { name: 'steel', color: '#8a8a8a', metallic: true };
     expect(stepPaintFromPalette(steel)).toEqual({
       color: '#8a8a8a',
       name: 'steel',
       metallic: true,
     });
-    expect(stepPaintFromPalette({ name: 'ink', color: '#111111' })).toEqual({
+    expect(stepPaintFromPalette({ name: 'ink', color: '#111111', group: 'Metallic' })).toEqual({
       color: '#111111',
       name: 'ink',
     });
   });
 
-  it('carry the opacity of a wash', () => {
+  it('carries the opacity of a wash', () => {
     const wash: PaletteColor = { name: 'umber wash', color: '#5c4033', opacity: 0.6 };
     expect(stepPaintFromPalette(wash)).toEqual({
       color: '#5c4033',
