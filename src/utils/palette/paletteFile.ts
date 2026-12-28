@@ -2,8 +2,8 @@ import { cssColorAlpha, normalizeCssColor, normalizeHexColor, rgbaText } from '.
 import { readSpreadsheet } from '../spreadsheet/readSpreadsheet';
 import type { SheetRows } from '../spreadsheet/sheetRows';
 import { writeXlsx } from '../spreadsheet/xlsxWrite';
-import { MAX_PALETTE_COLORS, normalizePaletteColor } from './paletteColor';
-import type { PaletteColor } from './paletteColor';
+import { isMetallicGroup, MAX_PALETTE_COLORS, normalizePaletteColor } from './paletteColor';
+import type { PaletteColor, PaletteColorInput } from './paletteColor';
 import { findRecipeColumns, recipeColumns, withRecipes } from './paletteRecipe';
 import type { PaletteRowColor } from './paletteRecipe';
 
@@ -13,8 +13,10 @@ export const MAX_PALETTE_FILE_BYTES = 8 * 1024 * 1024;
 /** The `accept` list for palette file inputs. */
 export const PALETTE_FILE_ACCEPT = '.xlsx,.xls,.csv,.tsv,.txt';
 
-/** Column headings of exported palettes. Importing recognizes them, among others. */
+/** The first column headings of exported palettes. Importing recognizes them, among others. */
 export const PALETTE_HEADERS = ['Name', 'Value', 'Type'] as const;
+
+const METALLIC_HEADER = 'Metallic';
 
 /** Colors read from a palette file, and how many non-blank rows had no usable color. */
 export interface PaletteImport {
@@ -40,6 +42,19 @@ const COLOR_HEADERS = new Set([
 ]);
 const NAME_HEADERS = new Set(['name', 'paint', 'paintname', 'colorname', 'colourname', 'label']);
 const GROUP_HEADERS = new Set(['type', 'group', 'category', 'range', 'series']);
+const METALLIC_HEADERS = new Set(['metallic', 'metal']);
+/** What a Metallic cell may say. Anything else, or no cell, leaves it to the group. */
+const METALLIC_CELLS: ReadonlyMap<string, boolean> = new Map([
+  ['yes', true],
+  ['y', true],
+  ['true', true],
+  ['1', true],
+  ['x', true],
+  ['no', false],
+  ['n', false],
+  ['false', false],
+  ['0', false],
+]);
 /** A heading row is looked for this far down, below any title rows. */
 const HEADER_SEARCH_ROWS = 10;
 /** Without headings, only unmistakable colors count: "#c8553d" or "rgb(…)", not "red". */
@@ -58,18 +73,18 @@ export function paletteFileName(paletteName: string): string {
   return `${paletteName.replace(/[\\/:*?"<>|]/g, '-')}.xlsx`;
 }
 
-/** Builds an .xlsx file with one row per color, under PALETTE_HEADERS. */
+/** Builds an .xlsx file with one row per color, laid out by paletteToRows. */
 export function writePaletteFile(colors: readonly PaletteColor[]): Uint8Array {
   return writeXlsx(paletteToRows(colors), 'Palette');
 }
 
 /**
  * Finds the colors in spreadsheet rows. With a heading row (a "Value",
- * "Color", "Hex"… column, plus optional "Name" and "Type", and "Layer",
- * "Shade" and "Highlight" recipe columns naming other rows by "Id" or name),
- * each row below it is a color. An `rgba()` color keeps its alpha. Without one, each row's first hex or rgb() cell is the color
- * and its first other non-blank cell the name. Unnamed colors are named by
- * their hex value.
+ * "Color", "Hex"… column, plus optional "Name", "Type" and "Metallic", and
+ * "Layer", "Shade" and "Highlight" recipe columns naming other rows by "Id"
+ * or name), each row below it is a color. An `rgba()` color keeps its alpha.
+ * Without one, each row's first hex or rgb() cell is the color and its first
+ * other non-blank cell the name. Unnamed colors are named by their hex value.
  */
 export function paletteFromRows(rows: SheetRows): PaletteImport {
   const headerRow = rows.slice(0, HEADER_SEARCH_ROWS).findIndex((row) => row.some(isColorHeader));
@@ -85,20 +100,26 @@ export function paletteFromRows(rows: SheetRows): PaletteImport {
 
 /**
  * The rows writePaletteFile stores. See-through colors are written as
- * `rgba()`. The Type column is left out when no color has a group, and the
- * Id and recipe columns when no color has a recipe.
+ * `rgba()`. The Type column is left out when no color has a group, the
+ * Metallic column when none is metallic or grouped as such, and the Id and
+ * recipe columns when no color has a recipe.
  */
 export function paletteToRows(colors: readonly PaletteColor[]): string[][] {
   const withGroups = colors.some((color) => color.group !== undefined);
+  const withMetallic = colors.some(
+    (color) => color.metallic === true || isMetallicGroup(color.group),
+  );
   const recipes = recipeColumns(colors);
   const header = [
     ...(withGroups ? PALETTE_HEADERS : PALETTE_HEADERS.slice(0, 2)),
+    ...(withMetallic ? [METALLIC_HEADER] : []),
     ...recipes.header,
   ];
   const rows = colors.map((color, index) => [
     color.name,
     color.opacity === undefined ? color.color : rgbaText(color.color, color.opacity),
     ...(withGroups ? [color.group ?? ''] : []),
+    ...(withMetallic ? [color.metallic === true ? 'yes' : 'no'] : []),
     ...(recipes.rows[index] ?? []),
   ]);
   return [header, ...rows];
@@ -110,10 +131,13 @@ function readLabeled(rows: SheetRows, headerRow: number): PaletteImport {
   const colorColumn = column(COLOR_HEADERS);
   const nameColumn = column(NAME_HEADERS);
   const groupColumn = column(GROUP_HEADERS);
+  const metallicColumn = column(METALLIC_HEADERS);
   const { entries, skipped } = collect(rows.slice(headerRow + 1), (row) => {
     const value = row[colorColumn] ?? '';
     const color = normalizeCssColor(value) ?? normalizeHexColor(value);
-    return toPaletteColor(row[nameColumn] ?? '', color, value, row[groupColumn]);
+    const group = row[groupColumn];
+    const metallic = readMetallic(row[metallicColumn], group);
+    return toPaletteColor(row[nameColumn] ?? '', color, value, { group, metallic });
   });
   const recipes = findRecipeColumns(header);
   const colors =
@@ -159,16 +183,19 @@ function toPaletteColor(
   name: string,
   color: string | null,
   value: string,
-  group?: string,
+  settings: Pick<PaletteColorInput, 'group' | 'metallic'> = {},
 ): PaletteColor | null {
   if (color === null) {
     return null;
   }
-  const opacity = cssColorAlpha(value);
+  const input = { ...settings, color, opacity: cssColorAlpha(value) };
   return (
-    normalizePaletteColor({ name, color, group, opacity }) ??
-    normalizePaletteColor({ name: color, color, group, opacity })
+    normalizePaletteColor({ ...input, name }) ?? normalizePaletteColor({ ...input, name: color })
   );
+}
+
+function readMetallic(cell: string | undefined, group: string | undefined): boolean {
+  return METALLIC_CELLS.get((cell ?? '').trim().toLowerCase()) ?? isMetallicGroup(group);
 }
 
 /** Whether a cell is a color column heading. Digits rule out values such as "rgb(1, 2, 3)". */

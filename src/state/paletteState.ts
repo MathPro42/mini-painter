@@ -2,7 +2,7 @@ import { batch, computed, signal } from '@preact/signals-core';
 import type { ReadonlySignal, Signal } from '@preact/signals-core';
 import { paletteColorKey, parsePaletteColor } from '../utils/palette/paletteColor';
 import type { PaletteColor, PaletteColorInput } from '../utils/palette/paletteColor';
-import { appendPaletteColors } from '../utils/palette/paletteList';
+import { appendPaletteColors, replacePaletteColor } from '../utils/palette/paletteList';
 import {
   DEFAULT_PALETTE_NAME,
   normalizePaletteName,
@@ -54,6 +54,13 @@ export interface PaletteState {
   addPaletteColors: (colors: readonly PaletteColorInput[]) => number;
   /** Removes a color (matched by name and color) from the palette in use. */
   removePaletteColor: (color: PaletteColor) => void;
+  /**
+   * Gives a color of the palette in use new settings, in the same place;
+   * recipes that name it follow. Returns the color as stored, or `null`,
+   * changing nothing, when another color has that name and value. Throws a
+   * RangeError when `next` is invalid or `color` is not in the palette.
+   */
+  updatePaletteColor: (color: PaletteColor, next: PaletteColorInput) => PaletteColor | null;
 }
 
 /** The signals behind PaletteState, and the one way to change them. */
@@ -116,6 +123,15 @@ export function createPaletteState(storage: KeyValueStorage | null = null): Pale
         colors.filter((entry) => paletteColorKey(entry) !== key),
       );
     },
+    updatePaletteColor: (color, input) => {
+      const next = parsePaletteColor(input);
+      const colors = replacePaletteColor(store.active.peek()?.colors ?? [], color, next);
+      if (colors === null) {
+        return null;
+      }
+      commitActiveColors(store, colors);
+      return next;
+    },
   };
 }
 
@@ -163,10 +179,17 @@ function addPalette(
   return palette;
 }
 
-/** Gives the palette in use a new color list. Unchanged lengths mean nothing changed. */
+/** Commits a list with colors added or removed. Unchanged lengths mean nothing changed. */
 function setActiveColors(store: PaletteStore, colors: readonly PaletteColor[]): void {
+  if (colors.length !== store.active.peek()?.colors.length) {
+    commitActiveColors(store, colors);
+  }
+}
+
+/** Gives the palette in use, if any, a new color list. */
+function commitActiveColors(store: PaletteStore, colors: readonly PaletteColor[]): void {
   const active = store.active.peek();
-  if (active === null || colors.length === active.colors.length) {
+  if (active === null) {
     return;
   }
   const next = store.palettes

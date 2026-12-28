@@ -6,6 +6,7 @@ import type { Distribution } from '../state/browserUpdates';
 import type { InstallPrompt } from '../state/installPrompt';
 import { InstallOptions } from './InstallOptions';
 import { UpdateSettings } from './UpdateSettings';
+import { useDismiss } from './useDismiss';
 import { useSignalValue } from './useSignalValue';
 
 export interface SettingsMenuProps {
@@ -22,7 +23,16 @@ export function SettingsMenu(props: SettingsMenuProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  useCloseOnOutsideOrEscape(open, root, setOpen);
+  useDismiss(
+    open,
+    (target) => root.current?.contains(target) === true,
+    (cause) => {
+      setOpen(false);
+      if (cause === 'escape') {
+        root.current?.querySelector<HTMLElement>('.settings__toggle')?.focus();
+      }
+    },
+  );
   // A keyboard user lands in the panel, not back on the title.
   useEffect(() => {
     if (open) {
@@ -62,33 +72,4 @@ export function SettingsMenu(props: SettingsMenuProps): JSX.Element {
 function UpdateBadge({ updater }: { updater: AppUpdater }): JSX.Element | null {
   const status = useSignalValue(updater.status);
   return status === 'available' ? <span class="settings__badge" aria-hidden="true" /> : null;
-}
-
-function useCloseOnOutsideOrEscape(
-  open: boolean,
-  root: { readonly current: HTMLElement | null },
-  setOpen: (open: boolean) => void,
-): void {
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-    const onPointerDown = (event: Event): void => {
-      if (event.target instanceof Node && root.current?.contains(event.target) !== true) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        root.current?.querySelector<HTMLElement>('.settings__toggle')?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, root, setOpen]);
 }

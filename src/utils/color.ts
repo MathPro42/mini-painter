@@ -129,11 +129,19 @@ export function hexWithAlpha(hex: string, opacity: number): string {
   return parseHexColor(hex) + alpha.toString(16).padStart(2, '0');
 }
 
+/** `#rrggbb` as `rgb(r, g, b)`. */
+export function rgbText(hex: string): string {
+  return `rgb(${rgbChannels(hex)})`;
+}
+
 /** `#rrggbb` plus an opacity as `rgba(r, g, b, a)`, the form palette spreadsheets use. */
 export function rgbaText(hex: string, opacity: number): string {
+  return `rgba(${rgbChannels(hex)}, ${String(opacity)})`;
+}
+
+function rgbChannels(hex: string): string {
   const value = hexColorToInt(hex);
-  const channels = [value >> 16, (value >> 8) & 0xff, value & 0xff].map(String);
-  return `rgba(${channels.join(', ')}, ${String(opacity)})`;
+  return [value >> 16, (value >> 8) & 0xff, value & 0xff].join(', ');
 }
 
 function hexWithoutAlpha(digits: string): string | null {

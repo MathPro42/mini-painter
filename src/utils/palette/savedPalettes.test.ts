@@ -44,6 +44,19 @@ describe('encodeSavedPalettes and normalizeSavedPalettes', () => {
 });
 
 describe('normalizeSavedPalettes', () => {
+  it('keeps the metallic setting, going by the group only in saves without one', () => {
+    const steel = { name: 'steel', color: '#8a8a8a', group: 'Metallic' };
+    const brass = { name: 'brass', color: '#b5a642', metallic: true };
+    const read = (text: string): unknown => normalizeSavedPalettes(text)?.palettes[0]?.colors;
+
+    const palettes = [{ name: 'metals', colors: [steel, brass] }];
+    expect(read(encodeSavedPalettes({ palettes, activeIndex: 0 }))).toEqual([steel, brass]);
+    expect(read(json({ version: SAVED_PALETTES_VERSION, palettes }))).toEqual([
+      { ...steel, metallic: true },
+      brass,
+    ]);
+  });
+
   it('returns null for text in another format', () => {
     expect(normalizeSavedPalettes('not json')).toBeNull();
     expect(normalizeSavedPalettes('[]')).toBeNull();

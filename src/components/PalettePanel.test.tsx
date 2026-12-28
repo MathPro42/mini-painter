@@ -6,6 +6,7 @@ import type { AppState } from '../state/appState';
 import {
   EMPTY_PALETTE_HINT,
   NO_PALETTE_HINT,
+  NO_SELECTION_HINT,
   NOT_SAVED_WARNING,
   PalettePanel,
   UNGROUPED_HEADING,
@@ -103,8 +104,7 @@ describe('PalettePanel', () => {
 
   it('paints the selected region with a clicked color, as one undoable step', async () => {
     const state = renderPanel();
-    expect(paintButton('sea green')).toBeDisabled();
-    expect(screen.getByText('Select a region, then pick a paint for it.')).toBeInTheDocument();
+    expect(screen.getByText(NO_SELECTION_HINT)).toBeInTheDocument();
 
     await act(() => {
       state.selectRegion('region-1');
@@ -120,7 +120,7 @@ describe('PalettePanel', () => {
 
   it('paints the active step, and flags metallic paints', async () => {
     const state = createAppState();
-    state.addPalette('metals', [{ name: 'steel', color: '#8a8a8a', group: 'Metallic' }]);
+    state.addPalette('metals', [{ name: 'steel', color: '#8a8a8a', metallic: true }]);
     state.loadSvg(DRAWING);
     render(<PalettePanel state={state} />);
     await act(() => {
@@ -133,6 +133,7 @@ describe('PalettePanel', () => {
       highlight: { color: '#8a8a8a', name: 'steel', metallic: true },
     });
     expect(paintButton('steel')).toHaveAttribute('aria-current', 'true');
+    expect(paintButton('steel')).toHaveAttribute('title', '#8a8a8a\nMetallic');
   });
 
   it('marks a paint as current only when its name matches too', async () => {
@@ -207,6 +208,6 @@ describe('PalettePanel', () => {
 
   it('works before any drawing is loaded', () => {
     renderPanel({ drawing: false });
-    expect(paintButton('ink')).toBeDisabled();
+    expect(paintButton('ink')).toBeEnabled();
   });
 });

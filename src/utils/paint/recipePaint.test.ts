@@ -10,7 +10,7 @@ const BRICK: PaletteColor = {
 };
 const CORAL: PaletteColor = { name: 'coral', color: '#e07a5f', group: 'Layer' };
 const WASH: PaletteColor = { name: 'umber wash', color: '#5c4033', group: 'Shade', opacity: 0.6 };
-const STEEL: PaletteColor = { name: 'steel', color: '#8a8a8a', group: 'Metallic' };
+const STEEL: PaletteColor = { name: 'steel', color: '#8a8a8a', metallic: true };
 const PALETTE = [BRICK, CORAL, WASH, STEEL];
 
 describe('createRecipeBook', () => {
