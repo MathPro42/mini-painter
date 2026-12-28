@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import type { AppState } from '../state/appState';
 import { PaintStepPicker } from './PaintStepPicker';
+import { RandomizeControls } from './RandomizeControls';
 import { RegionList } from './RegionList';
 import { selectedRegions } from './selection';
 import { useSignalValue } from './useSignalValue';
@@ -22,12 +23,10 @@ export const MULTI_SELECT_HINT =
 export function RegionPanel({ state }: RegionPanelProps): JSX.Element | null {
   const svg = useSignalValue(state.svg);
   const selectedIds = useSignalValue(state.selectedRegionIds);
-  const palette = useSignalValue(state.activePalette);
   if (svg === null) {
     return null;
   }
   const selected = selectedRegions(svg, selectedIds);
-  const colors = palette?.colors ?? [];
 
   return (
     <aside class="panel" aria-labelledby="region-panel-title">
@@ -35,18 +34,8 @@ export function RegionPanel({ state }: RegionPanelProps): JSX.Element | null {
         <h2 id="region-panel-title" class="panel__title">
           Regions <span class="panel__count">{svg.regions.length}</span>
         </h2>
-        <button
-          type="button"
-          class="button button--small"
-          disabled={colors.length === 0}
-          title="Give every region a random Base paint from the palette in use"
-          onClick={() => {
-            state.randomizeRegions(colors);
-          }}
-        >
-          Randomize
-        </button>
       </div>
+      <RandomizeControls state={state} />
       <PaintStepPicker state={state} regions={selected} />
       <div class="region-selection" role="group" aria-label="Selection">
         <button

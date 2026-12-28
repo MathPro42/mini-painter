@@ -26,34 +26,3 @@ export function createRecipeBook(colors: readonly PaletteColor[]): RecipeBook {
     return paint;
   };
 }
-
-// Washes and shades are see-through; as a base coat they make odd random schemes.
-const WASH_GROUP = /shade|wash/i;
-
-/**
- * Picks a random Base paint for each region from `colors`, preferring paints
- * that aren't shades or washes when there are any. With `withRecipes`, each
- * Base brings the tones its recipe names. `random` returns a number in
- * [0, 1), like Math.random, so tests can pass a seeded one. Returns an empty
- * map when there are no colors.
- */
-export function randomRegionPaints(
-  regionIds: readonly string[],
-  colors: readonly PaletteColor[],
-  random: () => number,
-  withRecipes: boolean,
-): Map<string, RegionPaint> {
-  const opaque = colors.filter(
-    (color) => !WASH_GROUP.test(color.group ?? '') && color.opacity === undefined,
-  );
-  const pool = opaque.length > 0 ? opaque : colors;
-  const book = withRecipes ? createRecipeBook(colors) : null;
-  const result = new Map<string, RegionPaint>();
-  for (const id of regionIds) {
-    const color = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
-    if (color !== undefined) {
-      result.set(id, book === null ? { base: stepPaintFromPalette(color) } : book(color));
-    }
-  }
-  return result;
-}

@@ -18,6 +18,8 @@ export interface StepPaint {
   readonly metallic?: boolean;
   /** See-through paints (washes), strictly between 0 and 1. Missing means opaque. */
   readonly opacity?: number;
+  /** Set by the randomizer, so it may replace the paint. Missing means the user chose it. */
+  readonly randomized?: boolean;
 }
 
 /** The paints on one region; a missing step is not painted. */
@@ -53,6 +55,7 @@ export function parseStepPaint(paint: StepPaint): StepPaint {
     ...(name === '' ? {} : { name }),
     ...(paint.metallic === true ? { metallic: true } : {}),
     ...(opacity === null ? {} : { opacity }),
+    ...(paint.randomized === true ? { randomized: true } : {}),
   };
 }
 
@@ -76,7 +79,10 @@ export function isMetallicPaint(color: PaletteColor): boolean {
   return /metal/i.test(color.group ?? '');
 }
 
-/** Whether two step paints are the same, or both absent. */
+/**
+ * Whether two step paints look the same, or are both absent. Who chose them
+ * (`randomized`) doesn't count.
+ */
 export function sameStepPaint(a: StepPaint | undefined, b: StepPaint | undefined): boolean {
   if (a === undefined || b === undefined) {
     return a === b;
@@ -89,9 +95,13 @@ export function sameStepPaint(a: StepPaint | undefined, b: StepPaint | undefined
   );
 }
 
-/** Whether two region paints have the same paint in every step. */
+/** Whether two region paints have the same paint in every step, chosen the same way. */
 export function sameRegionPaint(a: RegionPaint | undefined, b: RegionPaint | undefined): boolean {
-  return PAINT_STEPS.every((step) => sameStepPaint(a?.[step], b?.[step]));
+  return PAINT_STEPS.every((step) => {
+    const [one, other] = [a?.[step], b?.[step]];
+    // Picking a random paint by hand keeps its look, but is a change: it now stays.
+    return sameStepPaint(one, other) && (one?.randomized ?? false) === (other?.randomized ?? false);
+  });
 }
 
 /** Whether two maps of region paints match region by region. */
